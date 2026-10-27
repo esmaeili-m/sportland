@@ -265,14 +265,10 @@ document.addEventListener('DOMContentLoaded', function () {
         watchSlidesProgress: true,
     });
 
+    // بزرگ‌نمایی در لایت‌باکس صفحه محصول انجام می‌شود (کلیک روی تصویر)؛ zoom درجا اینجا خاموش است تا با باز شدن لایت‌باکس تداخل نکند
     var productMain = new Swiper(".productMainSwiper", {
         rtl: true,
         spaceBetween: 10,
-        zoom: {
-            maxRatio: 3,
-            minRatio: 1,
-            toggle: true,
-        },
         navigation: {
             nextEl: ".swiper-button-next",
             prevEl: ".swiper-button-prev",

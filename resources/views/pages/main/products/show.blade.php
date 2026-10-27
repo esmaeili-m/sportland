@@ -19,7 +19,6 @@ new class extends Component
     public string $prosInput = '';
     public string $consInput = '';
     public array $selectedOptions = [];
-    // آیا کاربر سایز را خودش انتخاب کرده است (برای جلوگیری از افزودن سایز پیش‌فرض به سبد)
     public bool $sizeChosen = true;
     public bool $sizeError = false;
     public bool $isWishlisted = false;
@@ -582,6 +581,11 @@ new class extends Component
             $ratingAverage = $ratingCount ? round($ratedComments->avg('rating'), 1) : null;
 
             $sizeGuidePage = \App\Models\Page::query()->where('slug', 'size-guide')->where('status', true)->exists();
+
+            // تصاویر گالری: فقط فایل‌های آپلودی (رسانه‌ی لینک خارجی مثل ویدیو تصویر ندارد)
+            $galleryImages = $product->media()->whereNull('external_url')->whereNotNull('file_path')->get()
+                ->map(fn ($img) => asset('storage/' . $img->file_path))
+                ->values();
         @endphp
 
         {{-- داده ساختاریافته محصول و مسیر صفحه (فقط داده واقعی). قیمت‌ها تومان هستند و برای schema به ریال (IRR) تبدیل می‌شوند --}}
@@ -709,16 +713,19 @@ new class extends Component
                             {{-- wire:ignore: گالری به واریانت وابسته نیست؛ بدون آن رندر مجدد Livewire وضعیت Swiper را پاک می‌کند --}}
                             <div wire:ignore class="swiper productMainSwiper h-[200px] md:h-[450px]">
                                 <div class="swiper-wrapper">
-                                    @foreach($product->media()->get() ?? [] as $img)
+                                    @foreach($galleryImages as $i => $src)
                                         <div class="swiper-slide">
-                                            <div class="swiper-zoom-container flex h-full w-full items-center justify-center p-3 md:p-4">
-                                                <div class="relative flex h-full w-full items-center justify-center overflow-hidden rounded-2xl">
-                                                    <img
-                                                        src="{{ asset('storage/' . $img->file_path) }}"
-                                                        class="max-h-full max-w-full rounded-2xl object-contain transition-transform duration-700"
-                                                        alt="{{ $product->title }}"
-                                                    >
-                                                </div>
+                                            {{-- کلیک (نه کشیدن؛ Swiper کلیکِ بعد از کشیدن را لغو می‌کند) تصویر را در لایت‌باکس باز می‌کند --}}
+                                            <div role="button" tabindex="0" aria-label="نمایش بزرگ تصویر {{ $i + 1 }} از {{ $galleryImages->count() }}"
+                                                 x-data x-on:click="if (! $event.defaultPrevented) $dispatch('open-lightbox', { index: {{ $i }} })"
+                                                 x-on:keydown.enter.prevent="$dispatch('open-lightbox', { index: {{ $i }} })"
+                                                 class="flex h-full w-full items-center justify-center p-3 md:p-4 cursor-zoom-in rounded-2xl">
+                                                <img
+                                                    src="{{ $src }}"
+                                                    class="max-h-full max-w-full rounded-2xl object-contain"
+                                                    alt="{{ $product->title }}{{ $galleryImages->count() > 1 ? ' — تصویر ' . ($i + 1) : '' }}"
+                                                    @if($i > 0) loading="lazy" @endif decoding="async"
+                                                >
                                             </div>
                                         </div>
                                     @endforeach
@@ -726,6 +733,14 @@ new class extends Component
 
                                 <div class="swiper-button-next !w-10 !h-10 md:!w-12 md:!h-12 !bg-white/90 dark:!bg-black/60 rounded-2xl after:!text-sm shadow-lg !text-brown-600 border border-white/50 dark:border-white/5"></div>
                                 <div class="swiper-button-prev !w-10 !h-10 md:!w-12 md:!h-12 !bg-white/90 dark:!bg-black/60 rounded-2xl after:!text-sm shadow-lg !text-brown-600 border border-white/50 dark:border-white/5"></div>
+
+                                @if($galleryImages->isNotEmpty())
+                                    <button type="button" x-data x-on:click="$dispatch('open-lightbox', { index: $el.closest('.productMainSwiper')?.swiper?.activeIndex ?? 0 })"
+                                            aria-label="نمایش تمام‌صفحه و بزرگ‌نمایی تصاویر"
+                                            class="absolute bottom-3 left-3 z-10 w-11 h-11 flex items-center justify-center rounded-xl bg-white/90 dark:bg-black/60 text-gray-800 dark:text-gray-100 border border-gray-200 dark:border-white/10 shadow-sm hover:text-primary-700">
+                                        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 8v6M8 11h6M19 11a8 8 0 11-16 0 8 8 0 0116 0z"/></svg>
+                                    </button>
+                                @endif
                             </div>
                         </div>
 
@@ -733,9 +748,9 @@ new class extends Component
                         <div class="w-full max-w-[400px]">
                             <div wire:ignore class="swiper productThumbsSwiper !pb-5">
                                 <div class="swiper-wrapper">
-                                    @foreach($product->media()->whereNull('external_url')->get() ?? [] as $img)
+                                    @foreach($galleryImages as $i => $src)
                                         <div class="swiper-slide shadow-lg cursor-pointer rounded-[1.5rem] border-2 border-transparent bg-white/40 dark:bg-white/5 p-2 transition-all opacity-40 overflow-hidden">
-                                            <img src="{{asset('storage/'.$img->file_path)}}" class="w-full aspect-square object-contain" alt="thumb">
+                                            <img src="{{ $src }}" class="w-full aspect-square object-contain" alt="تصویر کوچک {{ $i + 1 }}" loading="lazy" decoding="async">
                                         </div>
                                     @endforeach
                                 </div>
@@ -1015,7 +1030,7 @@ new class extends Component
         @if($inStock)
             <div x-data="{ show: false }" x-on:buy-box-hidden.window="show = $event.detail"
                  x-show="show" x-transition.opacity x-cloak
-                 class="fixed inset-x-3 bottom-28 z-40 md:hidden">
+                 class="fixed inset-x-3 bottom-28 z-40 md:hidden" style="margin: 0">
                 <div class="flex items-center gap-3 rounded-2xl border border-gray-200 dark:border-white/10 bg-white dark:bg-gray-900 p-2 ps-4 shadow-[var(--shadow-lift)]">
                     <div class="min-w-0 flex-1 leading-tight">
                         @if($pricing['has_discount'])
@@ -1032,10 +1047,141 @@ new class extends Component
             </div>
         @endif
 
+
+        {{-- مودال تصاویر محصول: پنل وسط صفحه روی زمینه‌ی تیره و مات؛ اسلایدر تصاویر (کشیدن، فلش‌ها، کلید جهت، بندانگشتی‌ها)،
+             بزرگ‌نمایی با دو بار کلیک/ضربه، pinch یا دکمه‌ها و جابه‌جایی تصویرِ بزرگ‌شده با کشیدن. بستن: دکمه، Esc یا کلیک بیرون پنل.
+             Swiper هنگام بارگذاری ساخته می‌شود (observer) و پس از نمایش مودال update می‌شود تا ابعاد اسلایدها درست محاسبه شود.
+             wire:ignore تا رندر مجدد Livewire (انتخاب ویژگی) وضعیت اسلایدر را پاک نکند --}}
+        @if($galleryImages->isNotEmpty())
+            <div wire:ignore
+                 x-data="{
+                    isOpen: false, index: 0, scale: 1, total: {{ $galleryImages->count() }},
+                    sw() { return this.$refs.lb.swiper },
+                    init() {
+                        new Swiper(this.$refs.lb, {
+                            spaceBetween: 16,
+                            grabCursor: true,
+                            observer: true,
+                            observeParents: true,
+                            zoom: { maxRatio: 3, minRatio: 1, toggle: true },
+                            keyboard: { enabled: true },
+                            navigation: { nextEl: this.$refs.next, prevEl: this.$refs.prev },
+                            on: {
+                                slideChange: (s) => { this.index = s.activeIndex; this.scale = 1 },
+                                zoomChange: (s, scale) => { this.scale = scale },
+                            },
+                        });
+                    },
+                    open(i) {
+                        this.index = i || 0;
+                        this.isOpen = true;
+                        this.$nextTick(() => {
+                            const s = this.sw();
+                            s.update();
+                            s.slideTo(this.index, 0);
+                            this.$refs.close.focus();
+                        });
+                    },
+                    close() {
+                        if (! this.isOpen) return;
+                        const s = this.sw();
+                        s.zoom.out();
+                        document.querySelector('.productMainSwiper')?.swiper?.slideTo(s.activeIndex, 0);
+                        this.isOpen = false;
+                    },
+                    zoomBy(step) {
+                        const z = this.sw().zoom;
+                        const next = Math.min(3, Math.max(1, this.scale + step));
+                        next <= 1 ? z.out() : z.in(next);
+                    },
+                 }"
+                 x-on:open-lightbox.window="open($event.detail.index)"
+                 x-on:keydown.escape.window="close()"
+                 x-show="isOpen" x-cloak
+                 x-trap.noscroll="isOpen"
+                 class="fixed inset-0 flex items-center justify-center"
+                 style="z-index: 2100; margin: 0; padding: clamp(12px, 4vw, 32px)"
+                 role="dialog" aria-modal="true" aria-labelledby="gallery-modal-title">
+
+                {{-- زمینه‌ی تیره و مات؛ کلیک = بستن --}}
+                <div class="absolute inset-0" style="background: rgb(0 0 0 / .85); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px)" x-on:click="close()" aria-hidden="true"></div>
+
+                <div class="no-flat relative w-full flex flex-col rounded-3xl bg-white dark:bg-gray-900 shadow-2xl overflow-hidden animate-modal-in" style="max-width: 64rem; height: min(85vh, 880px)">
+
+                    {{-- سرتیتر: عنوان، شمارنده، بزرگ‌نمایی، بستن --}}
+                    <div class="flex items-center justify-between gap-3 px-4 md:px-6 py-3 border-b border-gray-200 dark:border-white/10 shrink-0">
+                        <div class="min-w-0">
+                            <h2 id="gallery-modal-title" class="text-sm md:text-base font-black text-gray-900 dark:text-white truncate">{{ $product->title }}</h2>
+                            <p class="text-xs font-bold text-gray-500 tabular-nums" aria-live="polite">تصویر <span x-text="index + 1"></span> از <span x-text="total"></span></p>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" x-on:click="zoomBy(-1)" x-bind:disabled="scale <= 1" aria-label="کوچک‌نمایی"
+                                    class="no-flat w-11 h-11 flex items-center justify-center rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M8 11h6M19 11a8 8 0 11-16 0 8 8 0 0116 0z"/></svg>
+                            </button>
+                            <button type="button" x-on:click="zoomBy(1)" x-bind:disabled="scale >= 3" aria-label="بزرگ‌نمایی"
+                                    class="no-flat w-11 h-11 flex items-center justify-center rounded-xl text-gray-700 dark:text-gray-200 hover:bg-gray-100 dark:hover:bg-white/10 disabled:opacity-30 disabled:hover:bg-transparent">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M11 8v6M8 11h6M19 11a8 8 0 11-16 0 8 8 0 0116 0z"/></svg>
+                            </button>
+                            <button type="button" x-ref="close" x-on:click="close()" aria-label="بستن"
+                                    class="no-flat w-11 h-11 flex items-center justify-center rounded-xl bg-gray-100 dark:bg-white/10 text-gray-800 dark:text-white hover:bg-gray-200 dark:hover:bg-white/20">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+                            </button>
+                        </div>
+                    </div>
+
+                    {{-- اسلایدر --}}
+                    <div class="relative flex-1 min-h-0 bg-white">
+                        <div x-ref="lb" class="swiper w-full h-full">
+                            <div class="swiper-wrapper">
+                                @foreach($galleryImages as $i => $src)
+                                    <div class="swiper-slide">
+                                        <div class="swiper-zoom-container p-4 md:p-8">
+                                            <img src="{{ $src }}" alt="{{ $product->title }} — تصویر {{ $i + 1 }}" decoding="async"
+                                                 class="select-none" draggable="false">
+                                        </div>
+                                    </div>
+                                @endforeach
+                            </div>
+                        </div>
+
+                        @if($galleryImages->count() > 1)
+                            {{-- RTL: «بعدی» سمت چپ --}}
+                            <button type="button" x-ref="next" aria-label="تصویر بعدی"
+                                    class="no-flat absolute left-3 top-1/2 -translate-y-1/2 z-10 w-11 h-11 flex items-center justify-center rounded-full bg-white text-gray-900 border border-gray-200 shadow-md hover:bg-gray-50 disabled:opacity-0 disabled:pointer-events-none transition-opacity">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+                            </button>
+                            <button type="button" x-ref="prev" aria-label="تصویر قبلی"
+                                    class="no-flat absolute right-3 top-1/2 -translate-y-1/2 z-10 w-11 h-11 flex items-center justify-center rounded-full bg-white text-gray-900 border border-gray-200 shadow-md hover:bg-gray-50 disabled:opacity-0 disabled:pointer-events-none transition-opacity">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.4" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+                            </button>
+                        @endif
+                    </div>
+
+                    {{-- بندانگشتی‌ها + راهنما --}}
+                    <div class="shrink-0 border-t border-gray-200 dark:border-white/10 px-3 py-3 space-y-2">
+                        @if($galleryImages->count() > 1)
+                            <div class="flex justify-center gap-2 overflow-x-auto no-scrollbar">
+                                @foreach($galleryImages as $i => $src)
+                                    <button type="button" x-on:click="sw().slideTo({{ $i }})" aria-label="رفتن به تصویر {{ $i + 1 }}"
+                                            x-bind:aria-current="index === {{ $i }} ? 'true' : 'false'"
+                                            x-bind:class="index === {{ $i }} ? 'border-primary-600 opacity-100' : 'border-transparent opacity-60 hover:opacity-100'"
+                                            class="no-flat shrink-0 w-14 h-14 md:w-16 md:h-16 rounded-xl border-2 overflow-hidden bg-white transition">
+                                        <img src="{{ $src }}" alt="" loading="lazy" class="w-full h-full object-contain">
+                                    </button>
+                                @endforeach
+                            </div>
+                        @endif
+                        <p class="text-center text-[11px] font-bold text-gray-500">برای بزرگ‌نمایی دو بار کلیک کنید (یا دو انگشت)؛ تصویرِ بزرگ‌شده را با کشیدن جابه‌جا کنید.</p>
+                    </div>
+                </div>
+            </div>
+        @endif
+
         {{-- راهنمای انتخاب سایز: فقط روش اندازه‌گیری (دانش عمومی) و جدول ثبت‌شده توسط مدیر؛ هیچ عدد تبدیل سایزی ساخته نشده است --}}
         @if($sizeOptionId)
             <div x-data="{ open: false }" x-on:open-size-guide.window="open = true" x-on:keydown.escape.window="open = false"
-                 x-show="open" x-cloak class="fixed inset-0 z-[1200] flex items-end md:items-center justify-center p-0 md:p-6"
+                 x-show="open" x-cloak class="fixed inset-0 z-[1200] flex items-end md:items-center justify-center p-0 md:p-6" style="margin: 0"
                  role="dialog" aria-modal="true" aria-labelledby="size-guide-title">
                 <div class="absolute inset-0 bg-black/50" x-on:click="open = false" x-show="open" x-transition.opacity></div>
                 <div x-show="open" x-transition x-trap.noscroll="open"

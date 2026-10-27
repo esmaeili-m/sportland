@@ -204,9 +204,9 @@
 
 
 
-        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-12 mb-24">
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-12 gap-12 lg:gap-8 mb-24">
 
-            <div class="md:col-span-2 lg:col-span-2 space-y-8">
+            <div class="md:col-span-2 lg:col-span-4 space-y-8">
                 <div class="flex items-center gap-4">
                     <x-brand.mark tile class="w-14 h-14 shrink-0"/>
                     <span class="flex flex-col leading-none">
@@ -223,7 +223,7 @@
                 <x-main.site-socials />
             </div>
 
-            <div class="space-y-8">
+            <div class="lg:col-span-3 space-y-8">
                 <h3 class="footer-title">دسترسی سریع</h3>
                 <ul class="space-y-5">
                     @foreach(\App\Models\Category::active()->whereNotNull('parent_id')->orderBy('sort')->take(4)->pluck('title','slug') as $k => $c)
@@ -233,7 +233,7 @@
                 </ul>
             </div>
 
-            <div class="space-y-8">
+            <div class="lg:col-span-3 space-y-8">
                 <h3 class="footer-title">راهنمای خرید</h3>
                 <ul class="space-y-5">
                     {{-- پیگیری سفارش و پشتیبانی: داشبورد کاربر (middleware auth؛ مهمان به ورود هدایت و سپس برگردانده می‌شود) --}}
@@ -243,9 +243,15 @@
                     <li><a href="{{ route('user.dashboard', ['tab' => 'tickets']) }}" class="footer-link">تماس با پشتیبانی</a></li>
                 </ul>
             </div>
-
-            {{-- نمادهای اعتماد (اینماد/ساماندهی) عمداً نمایش داده نمی‌شوند تا مجوز واقعی ثبت شود.
-                 TODO(OWNER): کد نماد اعتماد الکترونیکی و ساماندهی را دریافت و اینجا قرار دهید. --}}
+            {{-- نمادهای اعتماد: فقط نماد واقعی با کد رسمی. TODO(OWNER): کد نماد ساماندهی پس از دریافت، به‌صورت کارت دوم همین‌جا اضافه شود --}}
+            <div class="md:col-span-2 lg:col-span-2 space-y-8">
+                <h3 class="footer-title">مجوزهای قانونی</h3>
+                <div class="flex flex-wrap items-center gap-4">
+                    <div class="w-[140px] h-[150px] shrink-0 bg-white rounded-2xl border border-gray-200 dark:border-white/10 flex items-center justify-center p-2">
+                        <a referrerpolicy='origin' target='_blank' href='https://trustseal.enamad.ir/?id=8239507&Code=TDwRHxI0xeiTxOH1coRCyPaIIsRcTQ5p' aria-label="نماد اعتماد الکترونیکی (اینماد)"><img referrerpolicy='origin' src='https://trustseal.enamad.ir/logo.aspx?id=8239507&Code=TDwRHxI0xeiTxOH1coRCyPaIIsRcTQ5p' alt='نماد اعتماد الکترونیکی' width="125" height="136" class="block max-w-full h-auto" style='cursor:pointer' code='TDwRHxI0xeiTxOH1coRCyPaIIsRcTQ5p'></a>
+                    </div>
+                </div>
+            </div>
         </div>
 
         <div class="pt-10 border-t border-black/5 dark:border-white/5 flex flex-col md:flex-row justify-between items-center gap-8">
