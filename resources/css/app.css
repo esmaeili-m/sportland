@@ -808,3 +808,11 @@ main :is([class*="rounded-2xl"], [class*="rounded-3xl"], [class*="rounded-[1.5re
         scroll-behavior: auto !important;
     }
 }
+
+/* مرورگرهای قدیمی (Chrome/WebView زیر ۱۰۴، مرورگر داخلی ایتا/روبیکا) ویژگی translate را نمی‌شناسند؛
+   بدون این، منوی موبایل و پنل فیلتر که با translate-x-full پنهان می‌شوند روی صفحه می‌مانند */
+@supports not (translate: 0) {
+    .translate-x-full { transform: translateX(100%); }
+    .-translate-x-full { transform: translateX(-100%); }
+    .translate-x-0 { transform: none; }
+}
