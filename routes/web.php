@@ -9,7 +9,39 @@ Route::post('/logout', function () {
     request()->session()->regenerateToken();
     return redirect('/');
 })->name('logout');
+Route::get('/sitemap.xml', function () {
+    $xml = \Illuminate\Support\Facades\Cache::remember('sitemap.xml', 3600, function () {
+        $date = fn ($model) => $model->updated_at?->toAtomString();
+        $item = fn ($loc, $lastmod, $changefreq, $priority) => compact('loc', 'lastmod', 'changefreq', 'priority');
 
+        $urls = [$item(route('home'), null, 'daily', '1.0'), $item(route('brands.list'), null, 'weekly', '0.6')];
+
+        foreach (\App\Models\Page::where('status', true)->where('slug', '!=', 'home')->get() as $page) {
+            $urls[] = $item(route('page.show', $page->slug), $date($page), 'monthly', '0.5');
+        }
+        foreach (\App\Models\Product::published()->latest('updated_at')->get() as $product) {
+            $urls[] = $item(route('products.show', $product->slug), $date($product), 'daily', '0.9');
+        }
+        foreach (\App\Models\Category::active()->get() as $category) {
+            $urls[] = $item(route('categories.show', $category->slug), $date($category), 'weekly', '0.8');
+        }
+        foreach (\App\Models\Brand::active()->get() as $brand) {
+            $urls[] = $item(route('brands.show', $brand->slug), $date($brand), 'weekly', '0.7');
+        }
+        foreach (\App\Models\Article::active()->latest('updated_at')->get() as $article) {
+            $urls[] = $item(route('articles.show', $article->slug), $date($article), 'weekly', '0.6');
+        }
+
+        // اعلان XML در Blade نیست: با short_open_tag، عبارت "<?xml" به‌عنوان کد PHP تفسیر می‌شود
+        return '<?xml version="1.0" encoding="UTF-8"?>'."\n".view('sitemap', ['urls' => $urls])->render();
+    });
+
+    return response($xml, 200, ['Content-Type' => 'application/xml; charset=UTF-8']);
+})->withoutMiddleware([
+    \Illuminate\Session\Middleware\StartSession::class,
+    \Illuminate\View\Middleware\ShareErrorsFromSession::class,
+    \Illuminate\Foundation\Http\Middleware\ValidateCsrfToken::class,
+])->name('sitemap');
 Route::livewire('/login', 'pages::auth.login')->name('login');
 Route::livewire('/user/dashboard', 'pages::main.user.dashboard')->name('user.dashboard')->middleware(['auth']);
 Route::livewire('/product', 'pages::main.user.dashboard')->name('product.show')->middleware(['auth']);

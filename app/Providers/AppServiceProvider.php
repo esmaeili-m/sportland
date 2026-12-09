@@ -29,7 +29,7 @@ class AppServiceProvider extends ServiceProvider
     {
 		Schema::defaultStringLength(191);
 
-//        Artisan::call('migrate');
+//        Artisan::call('optimize:clear');
 //        Artisan::call('db:seed');
         // نقش admin همه دسترسی‌ها را دارد (حتی دسترسی‌های جدیدی که هنوز seed نشده‌اند)
         \Illuminate\Support\Facades\Gate::before(function ($user, $ability) {

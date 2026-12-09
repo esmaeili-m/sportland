@@ -458,7 +458,7 @@ new class extends Component
             در حال ارسال
 
             <svg
-                class="h-4 w-4 animate-spin"
+                class="h-4 w-4 animate-spin "
                 fill="none"
                 viewBox="0 0 24 24"
             >
@@ -484,7 +484,7 @@ new class extends Component
                             <svg
                                 wire:loading.remove
                                 wire:target="save"
-                                class="h-5 w-5 transition-transform duration-300 group-hover:-translate-x-1"
+                                class="h-5 w-5 transition-transform duration-300 rotate-180 group-hover:-translate-x-1"
                                 fill="none"
                                 stroke="currentColor"
                                 viewBox="0 0 24 24"

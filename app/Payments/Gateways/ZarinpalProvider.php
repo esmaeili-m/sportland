@@ -66,7 +66,6 @@ class ZarinpalProvider extends AbstractGatewayProvider
     public function request(Payment $payment, PaymentGateway $gateway, string $callbackUrl, array $context = []): GatewayRequest
     {
         $merchant = (string) $gateway->credential('merchant_id');
-
         if ($merchant === '') {
             return GatewayRequest::failure('مرچنت کد درگاه تنظیم نشده است.');
         }
@@ -104,7 +103,6 @@ class ZarinpalProvider extends AbstractGatewayProvider
                 $this->safeRaw($body)
             );
         }
-
         return GatewayRequest::failure($this->errorMessage($body), $this->safeRaw($body));
     }
 

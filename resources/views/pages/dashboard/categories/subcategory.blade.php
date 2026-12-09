@@ -11,7 +11,10 @@ new class extends Component
     public $info=[];
     public $selectItem;
     public $data;
+    // والد همین صفحه (لیست زیر دسته‌ها بر اساس این نمایش داده می‌شود)
     public $parent_id;
+    // والد انتخاب‌شده در فرم (ایجاد / ویرایش) — جدا از والد صفحه تا لیست بهم نریزد
+    public $form_parent_id;
     public $title;
     public $slug;
     public $description;
@@ -33,6 +36,7 @@ new class extends Component
 
         $this->model=$model;
         $this->parent_id=$id;
+        $this->form_parent_id=$id;
         $this->tags = Tag::orderBy('title')->pluck('title', 'id');
         $this->parent= Category::find($id);
         $this->loadData();
@@ -48,6 +52,49 @@ new class extends Component
         ];
 
     }
+
+    /**
+     * گزینه‌های «دسته والد» با مسیر کامل (مثلاً: کفش چمنی › کفش ایرانی)
+     * خود دسته و همه زیرمجموعه‌هایش حذف می‌شوند تا حلقه ساخته نشود.
+     */
+    #[\Livewire\Attributes\Computed]
+    public function parentOptions()
+    {
+        $all = Category::query()->get(['id', 'title', 'parent_id', 'status'])->keyBy('id');
+
+        $excluded = [];
+        if ($this->selectItem) {
+            $excluded = $this->selectItem->getAllDescendantIds()
+                ->map(fn ($i) => (int) $i)
+                ->push((int) $this->selectItem->id)
+                ->all();
+        }
+
+        $options = [];
+        foreach ($all as $category) {
+            if (in_array((int) $category->id, $excluded, true)) {
+                continue;
+            }
+            if (!$category->status && (int) $category->id !== (int) $this->form_parent_id) {
+                continue;
+            }
+
+            $path = [$category->title];
+            $parentId = $category->parent_id;
+            $guard = 0;
+            while ($parentId && $all->has($parentId) && $guard++ < 20) {
+                array_unshift($path, $all[$parentId]->title);
+                $parentId = $all[$parentId]->parent_id;
+            }
+
+            $options[$category->id] = implode(' › ', $path);
+        }
+
+        asort($options);
+
+        return $options;
+    }
+
     public function change_status($id)
     {
         abort_if(!auth()->user()->can('categories.edit'), 403);
@@ -96,7 +143,7 @@ new class extends Component
     public function get_data($id)
     {
         $this->selectItem= $this->model->findOrFail($id);
-        $this->parent_id=$this->selectItem->parent_id;
+        $this->form_parent_id=$this->selectItem->parent_id;
         $this->title=$this->selectItem->title;
         $this->slug=$this->selectItem->slug;
         $this->description=$this->selectItem->description;
@@ -112,6 +159,8 @@ new class extends Component
             $this->resetExcept(['parent_id','parent','selectItem','model','info','data','tags']);
             $this->dispatch('close-modal');
         }
+        // فرم همیشه با والد همین صفحه شروع می‌شود
+        $this->form_parent_id = $this->parent_id;
         $this->dispatch('editor-update');
 
     }
@@ -145,12 +194,25 @@ new class extends Component
         $categoryId = $this->selectItem?->id ?? null;
 
         return [
-            'parent_id' => [
+            'form_parent_id' => [
                 'nullable',
                 'exists:categories,id',
                 function ($attribute, $value, $fail) use($categoryId) {
-                    if ($value == $categoryId) {
+                    if (!$value || !$categoryId) {
+                        return;
+                    }
+
+                    if ((int) $value === (int) $categoryId) {
                         $fail('دسته‌بندی والد نمی‌تواند خود دسته‌بندی باشد.');
+                        return;
+                    }
+
+                    $descendants = $this->selectItem->getAllDescendantIds()
+                        ->map(fn ($i) => (int) $i)
+                        ->all();
+
+                    if (in_array((int) $value, $descendants, true)) {
+                        $fail('دسته‌بندی والد نمی‌تواند یکی از زیرمجموعه‌های همین دسته باشد.');
                     }
                 },
             ],
@@ -205,8 +267,8 @@ new class extends Component
     public function messages()
     {
         return [
-            // parent_id
-            'parent_id.exists' => 'دسته‌بندی والد انتخاب شده نامعتبر است.',
+            // form_parent_id
+            'form_parent_id.exists' => 'دسته‌بندی والد انتخاب شده نامعتبر است.',
 
             // title
             'title.required' => 'وارد کردن نام دسته‌بندی الزامی است.',
@@ -243,8 +305,10 @@ new class extends Component
         abort_if(!auth()->user()->can($this->selectItem ? 'categories.edit' : 'categories.create'), 403);
 
         $data= $this->validate();
-        $data['parent_id'] = $this->parent_id;
+        // والد انتخاب‌شده در فرم؛ مقدار خالی یعنی دسته اصلی (بدون والد)
+        $data['parent_id'] = $this->form_parent_id ?: null;
         $tagIds = $data['tag_ids'] ?? [];
+        unset($data['form_parent_id']);
         unset($data['featured_image']);
         unset($data['banner_image']);
         unset($data['tag_ids']);
@@ -422,21 +486,24 @@ new class extends Component
                             </div>
                             <div class="col-xl-4">
                                 <label for="formFile" class="form-label">دسته والد</label>
-                                <select wire:model.lazy="parent_id" class="form-control @error('parent_id') is-invalid @enderror" data-trigger="" id="choices-single-default" title="choices-single-default">
+                                <select wire:model.lazy="form_parent_id" class="form-control @error('form_parent_id') is-invalid @enderror" data-trigger="" id="choices-single-default" title="choices-single-default">
                                     <option value="">
-                                        دسته والد را انتخاب کنید
+                                        بدون والد (دسته اصلی)
                                     </option>
-                                    @foreach(\App\Models\Category::where('status',1)->pluck('title','id') as $key => $role)
+                                    @foreach($this->parentOptions as $key => $label)
                                         <option value="{{$key}}">
-                                            {{$role}}
+                                            {{$label}}
                                         </option>
                                     @endforeach
                                 </select>
-                                @error('parent_id')
+                                @error('form_parent_id')
                                 <div  class="invalid-feedback">
                                     {{$message}}
                                 </div>
                                 @enderror
+                                <small class="text-muted">
+                                    با تغییر والد، این دسته (با همه زیرمجموعه‌هایش) به والد جدید منتقل می‌شود.
+                                </small>
 
                             </div>
 
@@ -596,10 +663,10 @@ new class extends Component
                 <div class="modal-body text-start">
 
                     <div class="alert alert-danger d-flex align-items-center" role="alert">
-                        <svg class="flex-shrink-0 me-2 svg-danger" xmlns="http://www.w3.org/2000/svg" enable-background="new 0 0 24 24" height="1.5rem" viewBox="0 0 24 24" width="1.5><0rem" fill="1.5rem" fill="1.5rem"00" height="24" width="24"/></g><g><g><g><path d="M15.73,3H8.27L3,8.27v7.46L8.27,21h7.46L21,15.73V8.27L15.73,3z M19,14.9L14.9,19H9.1L5,14.9V9.1L9.1,5h5.8L19,9.1V14.9z"/><rect height="6" width="2" x="11" y="7"/><rect height="2" width="2"><g="11">
-                                        <div>
-                                            از حذف کردن این ایتم مطمین هستید ؟!
-                                        </div>
+                        <svg class="flex-shrink-0 me-2 svg-danger" xmlns="http://www.w3.org/2000/svg" enable-background="new 0 0 24 24" height="1.5rem" viewBox="0 0 24 24" width="1.5rem" fill="#000000"><g><rect fill="none" height="24" width="24"/></g><g><g><g><path d="M15.73,3H8.27L3,8.27v7.46L8.27,21h7.46L21,15.73V8.27L15.73,3z M19,14.9L14.9,19H9.1L5,14.9V9.1L9.1,5h5.8L19,9.1V14.9z"/><rect height="6" width="2" x="11" y="7"/><rect height="2" width="2" x="11" y="15"/></g></g></g></svg>
+                        <div>
+                            از حذف کردن این ایتم مطمین هستید ؟!
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -662,4 +729,3 @@ new class extends Component
         </script>
     @endpush
 </div>
-

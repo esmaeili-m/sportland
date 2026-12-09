@@ -357,6 +357,7 @@ new class extends Component
      */
     protected function handlePaymentResult(\App\Payments\PaymentResult $result)
     {
+
         if ($result->isFailed()) {
             $this->errorMessage = $result->message ?? 'پرداخت انجام نشد.';
             unset($this->paymentOptions);
@@ -421,7 +422,6 @@ new class extends Component
         unset($this->order, $this->total);
 
         $input = $this->paymentMethod === 'gateway' && $this->gatewayId ? ['gateway_id' => $this->gatewayId] : [];
-
         return $this->handlePaymentResult($manager->method($this->paymentMethod)->start($order, $input));
     }
     public function openModal(): void

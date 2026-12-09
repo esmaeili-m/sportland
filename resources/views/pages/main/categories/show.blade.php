@@ -931,7 +931,7 @@ new class extends Component
                                                     </a>
 
                                                     <span
-                                                        class="absolute right-full mr-3 whitespace-nowrap
+                                                        class="hidden lg:block absolute right-full mr-3 whitespace-nowrap
                                            bg-gray-900 dark:bg-zinc-800 text-white
                                            text-[10px] py-1.5 px-3 rounded-lg
                                            opacity-0 pointer-events-none
@@ -981,7 +981,7 @@ new class extends Component
                                                     </button>
 
                                                     <span
-                                                        class="absolute right-full mr-3 whitespace-nowrap
+                                                        class="hidden lg:block absolute right-full mr-3 whitespace-nowrap
                                            bg-gray-900 dark:bg-zinc-800 text-white
                                            text-[10px] py-1.5 px-3 rounded-lg
                                            opacity-0 pointer-events-none
@@ -1155,7 +1155,7 @@ new class extends Component
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/>
                                                         </svg>
                                                     </a>
-                                                    <span class="absolute right-full mr-3 whitespace-nowrap bg-gray-900 dark:bg-zinc-800 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 pointer-events-none translate-x-2 group-hover/tooltip:opacity-100 group-hover/tooltip:translate-x-0 transition-all duration-300 border border-white/5">
+                                                    <span class="hidden lg:block absolute right-full mr-3 whitespace-nowrap bg-gray-900 dark:bg-zinc-800 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 pointer-events-none translate-x-2 group-hover/tooltip:opacity-100 group-hover/tooltip:translate-x-0 transition-all duration-300 border border-white/5">
                                                         مشاهده سریع
                                                     </span>
                                                 </div>
@@ -1170,7 +1170,7 @@ new class extends Component
                                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z"/>
                                                         </svg>
                                                     </button>
-                                                    <span class="absolute right-full mr-3 whitespace-nowrap bg-gray-900 dark:bg-zinc-800 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 pointer-events-none translate-x-2 group-hover/tooltip:opacity-100 group-hover/tooltip:translate-x-0 transition-all duration-300 border border-white/5">
+                                                    <span class="hidden lg:block absolute right-full mr-3 whitespace-nowrap bg-gray-900 dark:bg-zinc-800 text-white text-[10px] py-1.5 px-3 rounded-lg opacity-0 pointer-events-none translate-x-2 group-hover/tooltip:opacity-100 group-hover/tooltip:translate-x-0 transition-all duration-300 border border-white/5">
                                                         {{ $row->is_favorited ? 'حذف از علاقه‌مندی' : 'افزودن به علاقه‌مندی' }}
                                                     </span>
                                                 </div>

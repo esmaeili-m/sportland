@@ -14,6 +14,7 @@ new class extends Component
 {
     public function mount(string $uuid)
     {
+
         /** @var GatewayMethod $driver */
         $driver = app(PaymentManager::class)->method('gateway');
 

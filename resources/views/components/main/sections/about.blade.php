@@ -66,7 +66,7 @@ new class extends Component
         <div class="bg-primary-700 dark:bg-primary-900 rounded-[2.5rem] p-8 md:p-12 lg:p-16">
             <div class="grid grid-cols-1 lg:grid-cols-3 gap-10 lg:gap-12">
                 <div class="space-y-4">
-                    <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center text-white">
+                    <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center text-black">
                         <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
                     </div>
                     <h3 class="text-xl font-black text-white">ثبت سفارش آنلاین</h3>
@@ -74,7 +74,7 @@ new class extends Component
                 </div>
 
                 <div class="space-y-4">
-                    <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center text-white">
+                    <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center text-black">
                         <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 14l2 2 4-4M7 3h10a2 2 0 012 2v16l-3-2-2 2-2-2-2 2-2-2-3 2V5a2 2 0 012-2z"/></svg>
                     </div>
                     <h3 class="text-xl font-black text-white">پرداخت و فاکتور شفاف</h3>
@@ -82,7 +82,7 @@ new class extends Component
                 </div>
 
                 <div class="space-y-4">
-                    <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center text-white">
+                    <div class="w-14 h-14 bg-white/15 rounded-2xl flex items-center justify-center text-black">
                         <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 10h.01M12 10h.01M16 10h.01M9 16H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-5l-5 5v-5z"/></svg>
                     </div>
                     <h3 class="text-xl font-black text-white">پیگیری و پشتیبانی</h3>
